@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quero me tornar cliente</title>
+  <style>
+    :root {
+      --cor-principal: #1f5fbf;
+      --cor-principal-hover: #174994;
+      --cor-texto: #1d2733;
+      --cor-texto-suave: #556270;
+      --cor-cartao: #ffffff;
+      --cor-fundo: #eef1f4;
+      --cor-borda: rgba(29, 39, 51, 0.16);
+      --escurecer-opacidade: 0.3;
+      --cor-erro-bg: #fdecec;
+      --cor-erro-borda: #e58b8b;
+      --cor-erro-texto: #9b1c1c;
+      --cor-sucesso-bg: #eaf7ee;
+      --cor-sucesso-borda: #7ac48e;
+      --cor-sucesso-texto: #166534;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: var(--cor-fundo);
+      color: var(--cor-texto);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      line-height: 1.45;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-position: center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      display: none;
+      pointer-events: none;
+    }
+
+    .bg-layer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, var(--escurecer-opacidade));
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .cartao {
+      background: var(--cor-cartao);
+      border: 1px solid var(--cor-borda);
+      border-radius: 12px;
+      padding: 28px 24px;
+      box-shadow: 0 10px 28px rgba(17, 24, 39, 0.14);
+    }
+
+    .logo-wrap {
+      text-align: center;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .logo-wrap img {
+      max-height: 68px;
+      max-width: 220px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      text-align: center;
+      color: var(--cor-texto);
+    }
+
+    .subtitulo {
+      margin: 0 0 22px;
+      text-align: center;
+      font-size: 0.95rem;
+      color: var(--cor-texto);
+      opacity: 0.8;
+    }
+
+    .subtitulo:empty {
+      display: none;
+    }
+
+    .campo {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+      color: var(--cor-texto);
+    }
+
+    .opcional {
+      font-weight: normal;
+      color: var(--cor-texto);
+      opacity: 0.72;
+      font-size: 0.82rem;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"] {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 0.96rem;
+      border: 1px solid var(--cor-borda);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.95);
+      color: #1d2733;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--cor-principal);
+      box-shadow: 0 0 0 3px rgba(31, 95, 191, 0.18);
+    }
+
+    .btn-enviar {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-weight: bold;
+      color: #ffffff;
+      background-color: var(--cor-principal);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: filter 0.15s ease, opacity 0.15s ease;
+      margin-top: 6px;
+    }
+
+    .btn-enviar:hover:not(:disabled) {
+      filter: brightness(0.92);
+    }
+
+    .btn-enviar:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .alerta {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      display: none;
+      border: 1px solid transparent;
+    }
+
+    .alerta.erro {
+      display: block;
+      background-color: var(--cor-erro-bg);
+      border-color: var(--cor-erro-borda);
+      color: var(--cor-erro-texto);
+    }
+
+    .alerta.sucesso {
+      display: block;
+      background-color: var(--cor-sucesso-bg);
+      border-color: var(--cor-sucesso-borda);
+      color: var(--cor-sucesso-texto);
+    }
+
+    .rodape {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--cor-texto);
+      opacity: 0.85;
+    }
+
+    .rodape:empty {
+      display: none;
+    }
+    /* ===== Tela de carregamento: gatinho construtor caminhando ===== */
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 24px;
+      background-color: var(--cor-fundo, #eef1f4);
+      color: var(--cor-texto, #1d2733);
+      z-index: 9999;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.4s ease, visibility 0s linear 0s;
+    }
+
+    .loading-screen.oculta {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.4s ease, visibility 0s linear 0.4s;
+    }
+
+    .gato-svg {
+      width: min(400px, 92vw);
+      height: auto;
+      overflow: visible;
+    }
+
+    .loading-msg {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.2px;
+    }
+
+    .loading-msg .pts i {
+      font-style: normal;
+      animation: ld-pisca 1.2s infinite both;
+    }
+    .loading-msg .pts i:nth-child(2) { animation-delay: 0.2s; }
+    .loading-msg .pts i:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes ld-pisca {
+      0%, 80%, 100% { opacity: 0.15; }
+      30% { opacity: 1; }
+    }
+
+    .gato-corpo   { animation: ld-pulo 0.5s ease-in-out infinite alternate; }
+    .gato-perna-a { transform-origin: 106px 160px; animation: ld-passo-a 0.5s ease-in-out infinite alternate; }
+    .gato-perna-b { transform-origin: 134px 160px; animation: ld-passo-b 0.5s ease-in-out infinite alternate; }
+    .gato-braco-a { transform-origin: 90px 124px;  animation: ld-braco-a 0.5s ease-in-out infinite alternate; }
+    .gato-braco-b { transform-origin: 152px 124px; animation: ld-braco-b 0.5s ease-in-out infinite alternate; }
+    .gato-rabo    { transform-origin: 94px 150px;  animation: ld-rabo 0.5s ease-in-out infinite alternate; }
+    .gato-olhos   { transform-origin: 120px 90px;  animation: ld-pisca-olho 3.2s infinite; }
+    .gato-chao    { animation: ld-chao 0.5s linear infinite; }
+    .gato-carga-f { transform-origin: 152px 124px; animation: ld-carga 0.5s ease-in-out infinite alternate; }
+    .gato-carga-t { transform-origin: 90px 124px;  animation: ld-carga 0.5s ease-in-out infinite alternate; }
+    .gato-caixa   { animation: ld-pulo 0.5s ease-in-out infinite alternate; }
+    .gato-sombra  { transform-origin: 120px 194px; animation: ld-sombra 0.5s ease-in-out infinite alternate; }
+
+    @keyframes ld-pulo      { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+    @keyframes ld-passo-a   { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+    @keyframes ld-passo-b   { from { transform: rotate(24deg); }  to { transform: rotate(-24deg); } }
+    @keyframes ld-braco-a   { from { transform: rotate(14deg); }  to { transform: rotate(-14deg); } }
+    @keyframes ld-braco-b   { from { transform: rotate(-6deg); }  to { transform: rotate(6deg); } }
+    @keyframes ld-rabo      { from { transform: rotate(-8deg); }  to { transform: rotate(10deg); } }
+    @keyframes ld-carga     { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+    @keyframes ld-chao      { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 30; } }
+    @keyframes ld-sombra    { from { transform: scaleX(1); } to { transform: scaleX(0.9); } }
+    @keyframes ld-pisca-olho { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gato-corpo, .gato-perna-a, .gato-perna-b, .gato-braco-a, .gato-braco-b,
+      .gato-rabo, .gato-olhos, .gato-chao, .gato-sombra, .gato-caixa,
+      .gato-carga-f, .gato-carga-t { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loadingScreen" class="loading-screen" role="status" aria-live="polite">
+    <svg class="gato-svg" viewBox="40 0 340 215" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <line class="gato-chao" x1="0" y1="202" x2="420" y2="202" stroke="currentColor" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round" stroke-dasharray="16 14"/>
+      <ellipse cx="120" cy="194" rx="50" ry="5.5" fill="#000" fill-opacity="0.16"/>
+      <ellipse cx="312" cy="194" rx="50" ry="5.5" fill="#000" fill-opacity="0.16"/>
+
+      <!-- caixa "página" -->
+      <g class="gato-caixa" stroke="#1c1c1c" stroke-width="3" stroke-linejoin="round">
+        <rect x="190" y="114" width="64" height="52" rx="3" fill="#c8935a"/>
+        <rect x="190" y="114" width="64" height="11" fill="#b07a45"/>
+        <path d="M214 114 V125 M230 114 V125" stroke-width="2" fill="none"/>
+        <rect x="196" y="130" width="52" height="25" rx="2" fill="#f6f5ec" stroke-width="2.5"/>
+        <text x="222" y="148" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#1c1c1c" stroke="none">página</text>
+      </g>
+
+      <g transform="translate(0 0)">
+      <g class="gato-corpo" stroke="#1c1c1c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <g class="gato-rabo" style="animation-delay:0s">
+          <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#1c1c1c" stroke-width="16"/>
+          <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#f6f5ec" stroke-width="10"/>
+        </g>
+        <g class="gato-perna-a">
+          <rect x="98" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
+          <ellipse cx="108" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
+        </g>
+        <g class="gato-braco-a">
+          <path d="M90 124 L66 142" fill="none" stroke="#1c1c1c" stroke-width="17"/>
+          <path d="M90 124 L66 142" fill="none" stroke="#a9a0a8" stroke-width="11"/>
+          <circle cx="64" cy="144" r="7.5" fill="#f6f5ec"/>
+        </g>
+        <rect x="86" y="112" width="68" height="54" rx="15" fill="#a9a0a8"/>
+        <path d="M88 138 H152 M88 150 H152" stroke="#f6f5ec" stroke-width="6" fill="none"/>
+        <path d="M108 112 L120 124 L132 112 Z" fill="#f6f5ec" stroke-width="2.5"/>
+        <g class="gato-perna-b">
+          <rect x="126" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
+          <ellipse cx="136" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
+        </g>
+        <g class="gato-carga-f">
+          <path d="M152 124 L184 134" fill="none" stroke="#1c1c1c" stroke-width="17"/>
+          <path d="M152 124 L184 134" fill="none" stroke="#a9a0a8" stroke-width="11"/>
+          <circle cx="186" cy="136" r="7.5" fill="#f6f5ec"/>
+        </g>
+        <ellipse cx="120" cy="90" rx="47" ry="35" fill="#f6f5ec"/>
+        <path d="M76 92 L61 95 L73 101 L63 108 L77 108" fill="#f6f5ec" stroke-width="2.5"/>
+        <path d="M164 92 L179 95 L167 101 L177 108 L163 108" fill="#f6f5ec" stroke-width="2.5"/>
+        <g class="gato-olhos" stroke="none" style="animation-delay:0.0s">
+          <ellipse cx="104" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
+          <ellipse cx="136" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
+          <circle cx="106" cy="87" r="2" fill="#fff"/>
+          <circle cx="138" cy="87" r="2" fill="#fff"/>
+        </g>
+        <path d="M108 101 Q120 117 132 101 Z" fill="#f28ca3" stroke-width="2.5"/>
+        <ellipse cx="120" cy="98" rx="4.5" ry="3.2" fill="#f08aa0" stroke-width="2"/>
+        <path d="M71 74 C71 40 96 24 122 24 C150 24 172 40 172 72 Z" fill="#fbc02d" stroke-width="3.5"/>
+        <path d="M88 56 Q91 42 104 34" fill="none" stroke-width="3.5"/>
+        <rect x="104" y="38" width="36" height="19" rx="2.5" fill="#f6f5ec" stroke-width="2.5" transform="rotate(-3 122 47)"/>
+        <path d="M62 78 Q120 62 182 72 Q181 83 171 85 Q120 75 70 88 Q61 86 62 78 Z" fill="#fbc02d" stroke-width="3.5"/>
+      </g>
+      </g>
+      <g transform="translate(192 0)">
+      <g class="gato-corpo" stroke="#1c1c1c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <g class="gato-rabo" style="animation-delay:-0.25s">
+          <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#1c1c1c" stroke-width="16"/>
+          <path d="M94 152 C66 154 52 132 60 108" fill="none" stroke="#f6f5ec" stroke-width="10"/>
+        </g>
+        <g class="gato-perna-a">
+          <rect x="98" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
+          <ellipse cx="108" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
+        </g>
+        <g class="gato-carga-t">
+          <path d="M90 124 L66 142" fill="none" stroke="#1c1c1c" stroke-width="17"/>
+          <path d="M90 124 L66 142" fill="none" stroke="#8fa7b8" stroke-width="11"/>
+          <circle cx="64" cy="144" r="7.5" fill="#f6f5ec"/>
+        </g>
+        <rect x="86" y="112" width="68" height="54" rx="15" fill="#8fa7b8"/>
+        <path d="M88 138 H152 M88 150 H152" stroke="#f6f5ec" stroke-width="6" fill="none"/>
+        <path d="M108 112 L120 124 L132 112 Z" fill="#f6f5ec" stroke-width="2.5"/>
+        <g class="gato-perna-b">
+          <rect x="126" y="156" width="16" height="28" rx="7" fill="#f6f5ec"/>
+          <ellipse cx="136" cy="187" rx="12" ry="6.5" fill="#f6f5ec"/>
+        </g>
+        <g class="gato-braco-b">
+          <path d="M152 124 L184 134" fill="none" stroke="#1c1c1c" stroke-width="17"/>
+          <path d="M152 124 L184 134" fill="none" stroke="#8fa7b8" stroke-width="11"/>
+          <circle cx="186" cy="136" r="7.5" fill="#f6f5ec"/>
+        </g>
+        <ellipse cx="120" cy="90" rx="47" ry="35" fill="#f6f5ec"/>
+        <path d="M76 92 L61 95 L73 101 L63 108 L77 108" fill="#f6f5ec" stroke-width="2.5"/>
+        <path d="M164 92 L179 95 L167 101 L177 108 L163 108" fill="#f6f5ec" stroke-width="2.5"/>
+        <g class="gato-olhos" stroke="none" style="animation-delay:-2.0s">
+          <ellipse cx="104" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
+          <ellipse cx="136" cy="90" rx="5.5" ry="7.5" fill="#1c1c1c"/>
+          <circle cx="106" cy="87" r="2" fill="#fff"/>
+          <circle cx="138" cy="87" r="2" fill="#fff"/>
+        </g>
+        <path d="M108 101 Q120 117 132 101 Z" fill="#f28ca3" stroke-width="2.5"/>
+        <ellipse cx="120" cy="98" rx="4.5" ry="3.2" fill="#f08aa0" stroke-width="2"/>
+        <path d="M71 74 C71 40 96 24 122 24 C150 24 172 40 172 72 Z" fill="#fbc02d" stroke-width="3.5"/>
+        <path d="M88 56 Q91 42 104 34" fill="none" stroke-width="3.5"/>
+        <rect x="104" y="38" width="36" height="19" rx="2.5" fill="#f6f5ec" stroke-width="2.5" transform="rotate(-3 122 47)"/>
+        <path d="M62 78 Q120 62 182 72 Q181 83 171 85 Q120 75 70 88 Q61 86 62 78 Z" fill="#fbc02d" stroke-width="3.5"/>
+      </g>
+      </g>
+    </svg>
+    <p class="loading-msg">Estamos carregando a página<span class="pts"><i>.</i><i>.</i><i>.</i></span></p>
+  </div>
+
+  <div id="bgLayer" class="bg-layer" aria-hidden="true"></div>
+
+  <main class="container">
+    <section class="cartao">
+      <div id="logoWrap" class="logo-wrap">
+        <img id="logoImg" alt="Logo" />
+      </div>
+
+      <h1 id="tituloPagina">Quero me tornar cliente</h1>
+
+      <form id="formInteresse" novalidate>
+        <div class="campo">
+          <label id="lblNome" for="nomeCompleto">Nome completo *</label>
+          <input
+            type="text"
+            id="nomeCompleto"
+            name="nome_completo"
+            placeholder="Digite seu nome completo"
+            required
+          />
+        </div>
+
+        <div class="campo">
+          <label id="lblCpf" for="cpf">CPF *</label>
+          <input
+            type="text"
+            id="cpf"
+            name="cpf"
+            inputmode="numeric"
+            placeholder="000.000.000-00"
+            maxlength="14"
+            required
+          />
+        </div>
+
+        <div class="campo">
+          <label id="lblEmail" for="email">E-mail *</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="seuemail@exemplo.com"
+            required
+          />
+        </div>
+
+        <div class="campo">
+          <label id="lblContatoPaciente" for="contatoPaciente">Contato do paciente *</label>
+          <input
+            type="tel"
+            id="contatoPaciente"
+            name="contato_paciente"
+            placeholder="(00) 00000-0000"
+            required
+          />
+        </div>
+
+        <div class="campo">
+          <label id="lblContatoEmergencia" for="contatoEmergencia">
+            Contato de emergência <span class="opcional">(opcional)</span>
+          </label>
+          <input
+            type="tel"
+            id="contatoEmergencia"
+            name="contato_emergencia"
+            placeholder="Nome e telefone de emergência (opcional)"
+          />
+        </div>
+
+        <button type="submit" id="btnEnviar" class="btn-enviar">Enviar cadastro</button>
+
+        <div id="alerta" class="alerta" role="alert" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <div id="rodape" class="rodape"></div>
+  </main>
+
+  <script>
+    const URL_WEB_APP_GS = 'https://script.google.com/macros/s/AKfycby_xLYxXbAXhVXqe4YkHSdx955Rio_gKL7sZrfKC1y3U598CLROrIpykA4WewltDEH-Wg/exec';
+    const CACHE_CONFIG_KEY = 'area_cliente_cfg_cache_v1';
+
+    const form = document.getElementById('formInteresse');
+    const btnEnviar = document.getElementById('btnEnviar');
+    const alerta = document.getElementById('alerta');
+    const cpfInput = document.getElementById('cpf');
+    const contatoPacienteInput = document.getElementById('contatoPaciente');
+
+    function apenasDigitos(v) {
+      return String(v || '').replace(/\D/g, '');
+    }
+
+    function formatarCpfVisual(v) {
+      const d = apenasDigitos(v).slice(0, 11);
+      if (d.length <= 3) return d;
+      if (d.length <= 6) return d.replace(/(\d{3})(\d+)/, '$1.$2');
+      if (d.length <= 9) return d.replace(/(\d{3})(\d{3})(\d+)/, '$1.$2.$3');
+      return d.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
+    }
+
+    function formatarTelefoneVisual(v) {
+      const d = apenasDigitos(v).slice(0, 11);
+      if (!d) return '';
+      if (d.length <= 2) return '(' + d;
+      if (d.length <= 6) return d.replace(/(\d{2})(\d+)/, '($1) $2');
+      if (d.length <= 10) return d.replace(/(\d{2})(\d{4})(\d+)/, '($1) $2-$3');
+      return d.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
+    }
+
+    cpfInput.addEventListener('input', () => {
+      cpfInput.value = formatarCpfVisual(cpfInput.value);
+    });
+
+    contatoPacienteInput.addEventListener('input', () => {
+      const limpo = apenasDigitos(contatoPacienteInput.value);
+      if (limpo.length >= 10 && limpo.length <= 11) {
+        contatoPacienteInput.value = formatarTelefoneVisual(limpo);
+      }
+    });
+
+    function mostrarAlerta(tipo, mensagem) {
+      alerta.className = 'alerta ' + tipo;
+      alerta.textContent = mensagem;
+    }
+
+    function limparAlerta() {
+      alerta.className = 'alerta';
+      alerta.textContent = '';
+    }
+
+    function validarEmailSimples(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || '').trim());
+    }
+
+    function enviarViaAppsScriptRun(payload) {
+      return new Promise((resolve, reject) => {
+        if (typeof google === 'undefined' || !google.script || !google.script.run) {
+          reject(new Error('google.script.run indisponível'));
+          return;
+        }
+        google.script.run
+          .withSuccessHandler(res => resolve(res || {}))
+          .withFailureHandler(err => reject(err || new Error('Falha ao enviar')))
+          .registrarInteresseCliente(payload);
+      });
+    }
+
+    async function enviarViaFetch(payload) {
+      if (!URL_WEB_APP_GS) {
+        throw new Error('Configure a URL_WEB_APP_GS do Web App.');
+      }
+      const resp = await fetch(URL_WEB_APP_GS, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!resp.ok) {
+        throw new Error('Erro de comunicação com o servidor.');
+      }
+      return resp.json();
+    }
+
+    function lerCacheConfig() {
+      try {
+        const raw = localStorage.getItem(CACHE_CONFIG_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function salvarCacheConfig(cfg) {
+      try {
+        if (cfg && typeof cfg === 'object') {
+          const c = Object.assign({}, cfg);
+          ['logoUrl', 'imagemUrl'].forEach(k => {
+            if (String(c[k] || '').indexOf('data:') === 0 && c[k].length > 150000) c[k] = '';
+          });
+          localStorage.setItem(CACHE_CONFIG_KEY, JSON.stringify(c));
+        }
+      } catch (e) {}
+    }
+
+    let logoAplicado = '';
+    let bgAplicado = '';
+
+    function esperar(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    function testarImagem(src) {
+      return new Promise(resolve => {
+        const im = new Image();
+        im.onload = () => resolve(true);
+        im.onerror = () => resolve(false);
+        im.src = src;
+      });
+    }
+
+    // pede ao Apps Script uma cópia embutida da imagem (quando o link do Drive não abre no navegador)
+    function pedirImagemEmbutida(tipo) {
+      return new Promise(resolve => {
+        try {
+          if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+              .withSuccessHandler(r => resolve((r && r.dataUri) || ''))
+              .withFailureHandler(() => resolve(''))
+              .obterImagemPublica(tipo);
+          } else if (URL_WEB_APP_GS) {
+            fetch(URL_WEB_APP_GS, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ acao: 'imagem', tipo: tipo })
+            }).then(r => r.json()).then(r => resolve((r && r.dataUri) || '')).catch(() => resolve(''));
+          } else {
+            resolve('');
+          }
+        } catch (e) {
+          resolve('');
+        }
+      });
+    }
+
+    async function carregarImagemComFallback(src, tipo) {
+      if (!src) return '';
+      if (src.indexOf('data:') === 0) return src;
+      if (await testarImagem(src)) return src;
+      return await pedirImagemEmbutida(tipo);
+    }
+
+    function aplicarConfiguracao(cfg) {
+      if (!cfg || typeof cfg !== 'object') return Promise.resolve();
+      const root = document.documentElement;
+
+      if (/^#[0-9a-fA-F]{6}$/.test(cfg.corPrincipal)) {
+        root.style.setProperty('--cor-principal', cfg.corPrincipal);
+      }
+      if (/^#[0-9a-fA-F]{6}$/.test(cfg.corTexto)) {
+        root.style.setProperty('--cor-texto', cfg.corTexto);
+      }
+      if (/^#[0-9a-fA-F]{6}$/.test(cfg.corCartao)) {
+        root.style.setProperty('--cor-cartao', cfg.corCartao);
+      }
+      if (/^#[0-9a-fA-F]{6}$/.test(cfg.corFundo)) {
+        root.style.setProperty('--cor-fundo', cfg.corFundo);
+      }
+
+      const escNum = Number(cfg.escurecer);
+      if (!isNaN(escNum)) {
+        const clamped = Math.min(80, Math.max(0, escNum));
+        root.style.setProperty('--escurecer-opacidade', String(clamped / 100));
+      }
+
+      const tarefas = [];
+
+      const bgLayer = document.getElementById('bgLayer');
+      if (!cfg.imagemUrl) {
+        bgAplicado = '';
+        bgLayer.style.display = 'none';
+      } else if (bgAplicado !== cfg.imagemUrl) {
+        const alvo = cfg.imagemUrl;
+        bgAplicado = alvo;
+        tarefas.push(carregarImagemComFallback(alvo, 'fundo').then(src => {
+          if (bgAplicado !== alvo || !src) return;
+          bgLayer.style.backgroundImage = 'url("' + src.replace(/"/g, '%22') + '")';
+          bgLayer.style.display = 'block';
+        }));
+      }
+
+      const logoWrap = document.getElementById('logoWrap');
+      const logoImg = document.getElementById('logoImg');
+      if (!cfg.logoUrl) {
+        logoAplicado = '';
+        logoWrap.style.display = 'none';
+      } else if (logoAplicado !== cfg.logoUrl) {
+        const alvo = cfg.logoUrl;
+        logoAplicado = alvo;
+        tarefas.push(carregarImagemComFallback(alvo, 'logo').then(src => {
+          if (logoAplicado !== alvo || !src) return;
+          logoImg.src = src;
+          if (cfg.titulo) logoImg.alt = cfg.titulo;
+          logoWrap.style.display = 'block';
+        }));
+      }
+
+      if (cfg.titulo) {
+        document.title = 'Quero me tornar cliente — ' + cfg.titulo;
+      }
+
+      if (cfg.rotuloUsuario) {
+        document.getElementById('lblCpf').textContent = cfg.rotuloUsuario + ' *';
+      }
+
+      if (cfg.rotuloEmail) {
+        document.getElementById('lblEmail').textContent = cfg.rotuloEmail + ' *';
+      }
+
+      if (typeof cfg.rodape === 'string') {
+        document.getElementById('rodape').textContent = cfg.rodape.trim();
+      }
+
+      return Promise.all(tarefas);
+    }
+
+    // Obs.: funções do Apps Script que terminam com "_" são privadas e o navegador não consegue chamar;
+    // por isso aqui usamos obterConfigPublica().
+    function buscarConfiguracaoRemota() {
+      return new Promise(resolve => {
+        try {
+          if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+              .withSuccessHandler(cfg => resolve(cfg || null))
+              .withFailureHandler(() => resolve(null))
+              .obterConfigPublica();
+          } else if (URL_WEB_APP_GS) {
+            fetch(URL_WEB_APP_GS, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ acao: 'config' })
+            }).then(r => r.json()).then(cfg => resolve(cfg && !cfg.erro ? cfg : null)).catch(() => resolve(null));
+          } else {
+            resolve(null);
+          }
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function sincronizarConfiguracaoDaPlanilha() {
+      const cfg = await buscarConfiguracaoRemota();
+      if (cfg) {
+        salvarCacheConfig(cfg);
+        await aplicarConfiguracao(cfg);
+      }
+    }
+
+    function liberarTela() {
+      const ld = document.getElementById('loadingScreen');
+      if (!ld) return;
+      ld.classList.add('oculta');
+      setTimeout(() => { ld.style.display = 'none'; }, 600);
+    }
+
+    (async function iniciar() {
+      const inicio = Date.now();
+      const cacheInicial = lerCacheConfig();
+      let pronto;
+      if (cacheInicial) {
+        pronto = aplicarConfiguracao(cacheInicial);
+        sincronizarConfiguracaoDaPlanilha();
+      } else {
+        pronto = sincronizarConfiguracaoDaPlanilha();
+      }
+      await Promise.race([pronto, esperar(8000)]);
+      const falta = 1000 - (Date.now() - inicio);
+      if (falta > 0) await esperar(falta);
+      liberarTela();
+    })();
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      limparAlerta();
+
+      const nomeCompleto = document.getElementById('nomeCompleto').value.trim();
+      const cpf = apenasDigitos(cpfInput.value);
+      const email = document.getElementById('email').value.trim().toLowerCase();
+      const contatoPaciente = contatoPacienteInput.value.trim();
+      const contatoEmergencia = document.getElementById('contatoEmergencia').value.trim();
+
+      if (!nomeCompleto) {
+        mostrarAlerta('erro', 'Por favor, informe seu nome completo.');
+        return;
+      }
+      if (cpf.length !== 11) {
+        mostrarAlerta('erro', 'Por favor, informe um CPF válido com 11 dígitos.');
+        return;
+      }
+      if (!email || !validarEmailSimples(email)) {
+        mostrarAlerta('erro', 'Por favor, informe um e-mail válido.');
+        return;
+      }
+      if (!contatoPaciente) {
+        mostrarAlerta('erro', 'Por favor, informe o contato do paciente.');
+        return;
+      }
+
+      const payload = {
+        acao: 'quero_tornar_cliente',
+        nome_completo: nomeCompleto,
+        cpf: cpf,
+        email: email,
+        contato_paciente: contatoPaciente,
+        contato_emergencia: contatoEmergencia
+      };
+
+      btnEnviar.disabled = true;
+      btnEnviar.textContent = 'Enviando...';
+
+      try {
+        let resposta;
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          resposta = await enviarViaAppsScriptRun(payload);
+        } else {
+          resposta = await enviarViaFetch(payload);
+        }
+
+        if (resposta && resposta.ok) {
+          mostrarAlerta(
+            'sucesso',
+            resposta.mensagem || 'Cadastro enviado com sucesso! Em breve entraremos em contato.'
+          );
+          form.reset();
+        } else {
+          mostrarAlerta(
+            'erro',
+            (resposta && resposta.erro) || 'Não foi possível enviar o cadastro. Tente novamente.'
+          );
+        }
+      } catch (err) {
+        mostrarAlerta('erro', err.message || 'Erro ao enviar o cadastro. Tente novamente.');
+      } finally {
+        btnEnviar.disabled = false;
+        btnEnviar.textContent = 'Enviar cadastro';
+      }
+    });
+  </script>
+</body>
+</html>
