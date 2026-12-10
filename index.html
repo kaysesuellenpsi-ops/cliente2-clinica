@@ -139,7 +139,23 @@
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    input:focus {
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 0.96rem;
+      border: 1px solid var(--cor-borda);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.95);
+      color: #1d2733;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .campo[hidden] {
+      display: none;
+    }
+
+    input:focus,
+    select:focus {
       outline: none;
       border-color: var(--cor-principal);
       box-shadow: 0 0 0 3px rgba(31, 95, 191, 0.18);
@@ -401,65 +417,11 @@
       </div>
 
       <h1 id="tituloPagina">Quero me tornar cliente</h1>
+      <p id="subtituloPagina" class="subtitulo">Preencha seus dados para iniciarmos seu cadastro.</p>
 
       <form id="formInteresse" novalidate>
-        <div class="campo">
-          <label id="lblNome" for="nomeCompleto">Nome completo *</label>
-          <input
-            type="text"
-            id="nomeCompleto"
-            name="nome_completo"
-            placeholder="Digite seu nome completo"
-            required
-          />
-        </div>
-
-        <div class="campo">
-          <label id="lblCpf" for="cpf">CPF *</label>
-          <input
-            type="text"
-            id="cpf"
-            name="cpf"
-            inputmode="numeric"
-            placeholder="000.000.000-00"
-            maxlength="14"
-            required
-          />
-        </div>
-
-        <div class="campo">
-          <label id="lblEmail" for="email">E-mail *</label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            placeholder="seuemail@exemplo.com"
-            required
-          />
-        </div>
-
-        <div class="campo">
-          <label id="lblContatoPaciente" for="contatoPaciente">Contato do paciente *</label>
-          <input
-            type="tel"
-            id="contatoPaciente"
-            name="contato_paciente"
-            placeholder="(00) 00000-0000"
-            required
-          />
-        </div>
-
-        <div class="campo">
-          <label id="lblContatoEmergencia" for="contatoEmergencia">
-            Contato de emergência <span class="opcional">(opcional)</span>
-          </label>
-          <input
-            type="tel"
-            id="contatoEmergencia"
-            name="contato_emergencia"
-            placeholder="Nome e telefone de emergência (opcional)"
-          />
-        </div>
+        <!-- As perguntas vêm da aba "Configuracao" da planilha (montadas pelo script abaixo) -->
+        <div id="camposForm"></div>
 
         <button type="submit" id="btnEnviar" class="btn-enviar">Enviar cadastro</button>
 
@@ -477,11 +439,41 @@
     const form = document.getElementById('formInteresse');
     const btnEnviar = document.getElementById('btnEnviar');
     const alerta = document.getElementById('alerta');
-    const cpfInput = document.getElementById('cpf');
-    const contatoPacienteInput = document.getElementById('contatoPaciente');
+    const camposEl = document.getElementById('camposForm');
+
+    // Perguntas padrão (usadas até a planilha responder; a aba "Configuracao" sobrescreve textos e opções)
+    const PERGUNTAS_PADRAO = [
+      { id: 'nome', chave: 'nome_completo', rotulo: 'Nome completo', tipo: 'texto', opcoes: [], obrig: true, ph: 'Digite seu nome completo', entrada: 'texto', dep: '', quando: '' },
+      { id: 'cpf', chave: 'cpf', rotulo: 'CPF', tipo: 'texto', opcoes: [], obrig: true, ph: '000.000.000-00', entrada: 'cpf', dep: '', quando: '' },
+      { id: 'email', chave: 'email', rotulo: 'E-mail', tipo: 'texto', opcoes: [], obrig: true, ph: 'seuemail@exemplo.com', entrada: 'email', dep: '', quando: '' },
+      { id: 'contatoPaciente', chave: 'contato_paciente', rotulo: 'Contato do paciente', tipo: 'texto', opcoes: [], obrig: true, ph: '(00) 00000-0000', entrada: 'tel', dep: '', quando: '' },
+      { id: 'contatoEmergencia', chave: 'contato_emergencia', rotulo: 'Contato de emergência', tipo: 'texto', opcoes: [], obrig: false, ph: 'Nome e telefone de emergência', entrada: 'texto', dep: '', quando: '' },
+      { id: 'duracao', chave: 'duracao', rotulo: 'Duração do atendimento', tipo: 'texto', opcoes: [], obrig: true, ph: 'Ex.: 50 minutos', entrada: 'texto', dep: '', quando: '' },
+      { id: 'freq', chave: 'frequencia', rotulo: 'Frequência dos atendimentos', tipo: 'selecao', opcoes: ['semanal', 'quinzenal', 'outra'], obrig: true, ph: '', entrada: 'texto', dep: '', quando: '' },
+      { id: 'freqOutra', chave: 'frequencia_outra', rotulo: 'Qual outra frequência?', tipo: 'texto', opcoes: [], obrig: false, ph: 'Descreva a frequência', entrada: 'texto', dep: 'freq', quando: 'outra' },
+      { id: 'valor', chave: 'valor', rotulo: 'Valor de cada sessão (R$)', tipo: 'texto', opcoes: [], obrig: true, ph: 'Ex.: 150,00', entrada: 'valor', dep: '', quando: '' },
+      { id: 'pagForma', chave: 'pagamento_forma', rotulo: 'Forma de pagamento', tipo: 'selecao', opcoes: ['pix', 'transferência bancária', 'cartão de crédito', 'outro'], obrig: true, ph: '', entrada: 'texto', dep: '', quando: '' },
+      { id: 'pagOutro', chave: 'pagamento_outro', rotulo: 'Qual outra forma de pagamento?', tipo: 'texto', opcoes: [], obrig: false, ph: 'Descreva a forma de pagamento', entrada: 'texto', dep: 'pagForma', quando: 'outro' },
+      { id: 'pagPrazo', chave: 'pagamento_prazo', rotulo: 'Quando o pagamento deverá ocorrer', tipo: 'selecao', opcoes: ['antes da sessão', 'no dia da sessão', 'outro prazo'], obrig: true, ph: '', entrada: 'texto', dep: '', quando: '' },
+      { id: 'pagPrazoOutro', chave: 'pagamento_prazo_outro', rotulo: 'Qual outro prazo?', tipo: 'texto', opcoes: [], obrig: false, ph: 'Descreva o prazo', entrada: 'texto', dep: 'pagPrazo', quando: 'outro prazo' }
+    ];
+
+    let perguntasAtuais = PERGUNTAS_PADRAO;
+    let assinaturaPerguntas = '';
+    let textoBotao = 'Enviar cadastro';
+    let mensagemSucesso = 'Cadastro enviado com sucesso! Em breve entraremos em contato.';
 
     function apenasDigitos(v) {
       return String(v || '').replace(/\D/g, '');
+    }
+
+    function normalizar(t) {
+      return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    function capitalizar(t) {
+      t = String(t || '');
+      return t.charAt(0).toUpperCase() + t.slice(1);
     }
 
     function formatarCpfVisual(v) {
@@ -501,16 +493,114 @@
       return d.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
     }
 
-    cpfInput.addEventListener('input', () => {
-      cpfInput.value = formatarCpfVisual(cpfInput.value);
-    });
+    function elementoPergunta(p) {
+      return document.getElementById('q_' + p.id);
+    }
 
-    contatoPacienteInput.addEventListener('input', () => {
-      const limpo = apenasDigitos(contatoPacienteInput.value);
-      if (limpo.length >= 10 && limpo.length <= 11) {
-        contatoPacienteInput.value = formatarTelefoneVisual(limpo);
+    function lerValoresDigitados() {
+      const o = {};
+      perguntasAtuais.forEach(p => {
+        const el = elementoPergunta(p);
+        if (el) o[p.id] = el.value;
+      });
+      return o;
+    }
+
+    function perguntaVisivel(p) {
+      if (!p.dep) return true;
+      const pai = perguntasAtuais.find(x => x.id === p.dep);
+      const elPai = pai && elementoPergunta(pai);
+      return !!elPai && normalizar(elPai.value) === normalizar(p.quando);
+    }
+
+    function atualizarCondicionais() {
+      perguntasAtuais.forEach(p => {
+        if (!p.dep) return;
+        const div = camposEl.querySelector('[data-id="' + p.id + '"]');
+        if (!div) return;
+        const visivel = perguntaVisivel(p);
+        div.hidden = !visivel;
+        if (!visivel) {
+          const el = elementoPergunta(p);
+          if (el) el.value = '';
+        }
+      });
+    }
+
+    // Monta o formulário a partir da lista de perguntas (da planilha ou as padrão)
+    function renderizarPerguntas(lista) {
+      const anteriores = lerValoresDigitados();
+      perguntasAtuais = lista;
+      camposEl.innerHTML = '';
+
+      lista.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'campo';
+        div.dataset.id = p.id;
+
+        const lbl = document.createElement('label');
+        lbl.htmlFor = 'q_' + p.id;
+        lbl.appendChild(document.createTextNode(p.rotulo + (p.obrig ? ' *' : ' ')));
+        if (!p.obrig && !p.dep) {
+          const op = document.createElement('span');
+          op.className = 'opcional';
+          op.textContent = '(opcional)';
+          lbl.appendChild(op);
+        }
+        div.appendChild(lbl);
+
+        let campo;
+        if (p.tipo === 'selecao' && p.opcoes && p.opcoes.length) {
+          campo = document.createElement('select');
+          const vazio = document.createElement('option');
+          vazio.value = '';
+          vazio.textContent = 'Selecione...';
+          campo.appendChild(vazio);
+          p.opcoes.forEach(o => {
+            const opt = document.createElement('option');
+            opt.value = o;
+            opt.textContent = capitalizar(o);
+            campo.appendChild(opt);
+          });
+        } else {
+          campo = document.createElement('input');
+          campo.type = p.entrada === 'email' ? 'email' : (p.entrada === 'tel' ? 'tel' : 'text');
+          if (p.entrada === 'cpf') { campo.inputMode = 'numeric'; campo.maxLength = 14; }
+          else if (p.entrada === 'valor') { campo.inputMode = 'decimal'; campo.maxLength = 14; }
+          else { campo.maxLength = 300; }
+          campo.placeholder = p.ph || '';
+          campo.autocomplete = p.entrada === 'email' ? 'email' : 'off';
+        }
+        campo.id = 'q_' + p.id;
+        campo.name = p.chave;
+        campo.dataset.entrada = p.entrada || 'texto';
+        if (anteriores[p.id] !== undefined && (campo.tagName !== 'SELECT' || p.opcoes.indexOf(anteriores[p.id]) >= 0)) {
+          campo.value = anteriores[p.id];
+        }
+        div.appendChild(campo);
+        camposEl.appendChild(div);
+      });
+
+      atualizarCondicionais();
+    }
+
+    // máscaras (CPF, telefone e valor) e perguntas que dependem de outra resposta
+    camposEl.addEventListener('input', ev => {
+      const el = ev.target;
+      if (!el || el.tagName !== 'INPUT') return;
+      const entrada = el.dataset.entrada;
+      if (entrada === 'cpf') {
+        el.value = formatarCpfVisual(el.value);
+      } else if (entrada === 'tel') {
+        const limpo = apenasDigitos(el.value);
+        if (limpo.length >= 10 && limpo.length <= 11) el.value = formatarTelefoneVisual(limpo);
+      } else if (entrada === 'valor') {
+        el.value = el.value.replace(/[^\d.,]/g, '');
       }
     });
+    camposEl.addEventListener('change', atualizarCondicionais);
+
+    renderizarPerguntas(PERGUNTAS_PADRAO);
 
     function mostrarAlerta(tipo, mensagem) {
       alerta.className = 'alerta ' + tipo;
@@ -677,16 +767,32 @@
         }));
       }
 
-      if (cfg.titulo) {
-        document.title = 'Quero me tornar cliente — ' + cfg.titulo;
+      const tituloCad = cfg.tituloCadastro || 'Quero me tornar cliente';
+      document.title = cfg.titulo ? tituloCad + ' — ' + cfg.titulo : tituloCad;
+      if (cfg.tituloCadastro) {
+        document.getElementById('tituloPagina').textContent = cfg.tituloCadastro;
       }
 
-      if (cfg.rotuloUsuario) {
-        document.getElementById('lblCpf').textContent = cfg.rotuloUsuario + ' *';
+      if (typeof cfg.subtituloCadastro === 'string') {
+        document.getElementById('subtituloPagina').textContent = cfg.subtituloCadastro.trim();
       }
 
-      if (cfg.rotuloEmail) {
-        document.getElementById('lblEmail').textContent = cfg.rotuloEmail + ' *';
+      if (cfg.botaoCadastro) {
+        textoBotao = cfg.botaoCadastro;
+        if (!btnEnviar.disabled) btnEnviar.textContent = textoBotao;
+      }
+
+      if (cfg.mensagemCadastro) {
+        mensagemSucesso = cfg.mensagemCadastro;
+      }
+
+      // perguntas vindas da aba "Configuracao" (só remonta o formulário se algo mudou)
+      if (Array.isArray(cfg.perguntas) && cfg.perguntas.length) {
+        const assinatura = JSON.stringify(cfg.perguntas);
+        if (assinatura !== assinaturaPerguntas) {
+          assinaturaPerguntas = assinatura;
+          renderizarPerguntas(cfg.perguntas);
+        }
       }
 
       if (typeof cfg.rodape === 'string') {
@@ -756,37 +862,34 @@
       ev.preventDefault();
       limparAlerta();
 
-      const nomeCompleto = document.getElementById('nomeCompleto').value.trim();
-      const cpf = apenasDigitos(cpfInput.value);
-      const email = document.getElementById('email').value.trim().toLowerCase();
-      const contatoPaciente = contatoPacienteInput.value.trim();
-      const contatoEmergencia = document.getElementById('contatoEmergencia').value.trim();
+      const payload = { acao: 'quero_tornar_cliente' };
+      for (const p of perguntasAtuais) {
+        const el = elementoPergunta(p);
+        let v = el && perguntaVisivel(p) ? String(el.value || '').trim() : '';
 
-      if (!nomeCompleto) {
-        mostrarAlerta('erro', 'Por favor, informe seu nome completo.');
-        return;
+        if (!v) {
+          if (p.obrig || (p.dep && perguntaVisivel(p))) {
+            mostrarAlerta('erro', 'Por favor, preencha: ' + p.rotulo.replace(/[\s.?!:]+$/, '') + '.');
+            if (el) el.focus();
+            return;
+          }
+        } else if (p.entrada === 'cpf') {
+          v = apenasDigitos(v);
+          if (v.length !== 11) {
+            mostrarAlerta('erro', 'Por favor, informe um CPF válido com 11 dígitos.');
+            if (el) el.focus();
+            return;
+          }
+        } else if (p.entrada === 'email') {
+          v = v.toLowerCase();
+          if (!validarEmailSimples(v)) {
+            mostrarAlerta('erro', 'Por favor, informe um e-mail válido.');
+            if (el) el.focus();
+            return;
+          }
+        }
+        payload[p.chave] = v;
       }
-      if (cpf.length !== 11) {
-        mostrarAlerta('erro', 'Por favor, informe um CPF válido com 11 dígitos.');
-        return;
-      }
-      if (!email || !validarEmailSimples(email)) {
-        mostrarAlerta('erro', 'Por favor, informe um e-mail válido.');
-        return;
-      }
-      if (!contatoPaciente) {
-        mostrarAlerta('erro', 'Por favor, informe o contato do paciente.');
-        return;
-      }
-
-      const payload = {
-        acao: 'quero_tornar_cliente',
-        nome_completo: nomeCompleto,
-        cpf: cpf,
-        email: email,
-        contato_paciente: contatoPaciente,
-        contato_emergencia: contatoEmergencia
-      };
 
       btnEnviar.disabled = true;
       btnEnviar.textContent = 'Enviando...';
@@ -800,11 +903,9 @@
         }
 
         if (resposta && resposta.ok) {
-          mostrarAlerta(
-            'sucesso',
-            resposta.mensagem || 'Cadastro enviado com sucesso! Em breve entraremos em contato.'
-          );
+          mostrarAlerta('sucesso', mensagemSucesso || resposta.mensagem);
           form.reset();
+          atualizarCondicionais();
         } else {
           mostrarAlerta(
             'erro',
@@ -815,7 +916,7 @@
         mostrarAlerta('erro', err.message || 'Erro ao enviar o cadastro. Tente novamente.');
       } finally {
         btnEnviar.disabled = false;
-        btnEnviar.textContent = 'Enviar cadastro';
+        btnEnviar.textContent = textoBotao;
       }
     });
   </script>
