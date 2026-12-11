@@ -420,7 +420,7 @@
       <p id="subtituloPagina" class="subtitulo">Preencha seus dados para iniciarmos seu cadastro.</p>
 
       <form id="formInteresse" novalidate>
-        <!-- As perguntas vêm da aba "Configuracao" da planilha (montadas pelo script abaixo) -->
+        <!-- As perguntas vêm exclusivamente da aba "Configuracao" da planilha quando houver texto e "pergunta" na coluna A -->
         <div id="camposForm"></div>
 
         <button type="submit" id="btnEnviar" class="btn-enviar">Enviar cadastro</button>
@@ -434,32 +434,16 @@
 
   <script>
     const URL_WEB_APP_GS = 'https://script.google.com/macros/s/AKfycby_xLYxXbAXhVXqe4YkHSdx955Rio_gKL7sZrfKC1y3U598CLROrIpykA4WewltDEH-Wg/exec';
-    const CACHE_CONFIG_KEY = 'area_cliente_cfg_cache_v2';
+    const CACHE_CONFIG_KEY = 'area_cliente_cfg_cache_v3';
 
     const form = document.getElementById('formInteresse');
     const btnEnviar = document.getElementById('btnEnviar');
     const alerta = document.getElementById('alerta');
     const camposEl = document.getElementById('camposForm');
 
-    // Perguntas padrão (usadas até a planilha responder; a aba "Configuracao" sobrescreve textos, exemplos e opções)
-    const PERGUNTAS_PADRAO = [
-      { id: 'nome', chave: 'nome_completo', rotulo: 'Nome completo', tipo: 'texto', opcoes: [], obrig: true, ph: 'Digite seu nome completo', entrada: 'texto', dep: '', quando: '' },
-      { id: 'cpf', chave: 'cpf', rotulo: 'CPF', tipo: 'texto', opcoes: [], obrig: true, ph: '000.000.000-00', entrada: 'cpf', dep: '', quando: '' },
-      { id: 'email', chave: 'email', rotulo: 'E-mail', tipo: 'texto', opcoes: [], obrig: true, ph: 'seuemail@exemplo.com', entrada: 'email', dep: '', quando: '' },
-      { id: 'contatoPaciente', chave: 'contato_paciente', rotulo: 'Contato do paciente', tipo: 'texto', opcoes: [], obrig: true, ph: '(00) 00000-0000', entrada: 'tel', dep: '', quando: '' },
-      { id: 'contatoEmergencia', chave: 'contato_emergencia', rotulo: 'Contato de emergência', tipo: 'texto', opcoes: [], obrig: false, ph: 'Nome e telefone de emergência', entrada: 'texto', dep: '', quando: '' },
-      { id: 'duracao', chave: 'duracao', rotulo: 'Duração do atendimento', tipo: 'texto', opcoes: [], obrig: true, ph: 'Ex.: 50 minutos', entrada: 'texto', dep: '', quando: '' },
-      { id: 'freq', chave: 'frequencia', rotulo: 'Frequência dos atendimentos', tipo: 'selecao', opcoes: ['semanal', 'quinzenal', 'outra'], obrig: true, ph: '', entrada: 'texto', dep: '', quando: '' },
-      { id: 'freqOutra', chave: 'frequencia_outra', rotulo: 'Qual outra frequência?', tipo: 'texto', opcoes: [], obrig: false, ph: 'Descreva a frequência', entrada: 'texto', dep: 'freq', quando: 'outra' },
-      { id: 'valor', chave: 'valor', rotulo: 'Valor de cada sessão (R$)', tipo: 'texto', opcoes: [], obrig: true, ph: 'Ex.: 150,00', entrada: 'valor', dep: '', quando: '' },
-      { id: 'pagForma', chave: 'pagamento_forma', rotulo: 'Forma de pagamento', tipo: 'selecao', opcoes: ['pix', 'transferência bancária', 'cartão de crédito', 'outro'], obrig: true, ph: '', entrada: 'texto', dep: '', quando: '' },
-      { id: 'pagOutro', chave: 'pagamento_outro', rotulo: 'Qual outra forma de pagamento?', tipo: 'texto', opcoes: [], obrig: false, ph: 'Descreva a forma de pagamento', entrada: 'texto', dep: 'pagForma', quando: 'outro' },
-      { id: 'pagPrazo', chave: 'pagamento_prazo', rotulo: 'Quando o pagamento deverá ocorrer', tipo: 'selecao', opcoes: ['antes da sessão', 'no dia da sessão', 'outro prazo'], obrig: true, ph: '', entrada: 'texto', dep: '', quando: '' },
-      { id: 'pagPrazoOutro', chave: 'pagamento_prazo_outro', rotulo: 'Qual outro prazo?', tipo: 'texto', opcoes: [], obrig: false, ph: 'Descreva o prazo', entrada: 'texto', dep: 'pagPrazo', quando: 'outro prazo' }
-    ];
-
-    let perguntasAtuais = PERGUNTAS_PADRAO;
-    let assinaturaPerguntas = '';
+    // Sem perguntas padrão: só renderiza perguntas vindas da planilha com texto e marcação "pergunta" na coluna A
+    let perguntasAtuais = [];
+    let assinaturaPerguntas = '[]';
     let textoBotao = 'Enviar cadastro';
     let mensagemSucesso = 'Cadastro enviado com sucesso! Em breve entraremos em contato.';
 
@@ -527,7 +511,49 @@
       });
     }
 
-    // Monta o formulário a partir da lista de perguntas (da planilha ou as padrão)
+    function sanitizarPerguntasDaPlanilha(listaBruta) {
+      if (!Array.isArray(listaBruta)) return [];
+      const filtradas = [];
+
+      listaBruta.forEach((p, idx) => {
+        if (!p || typeof p !== 'object') return;
+        const rotulo = String(p.rotulo || '').trim();
+        if (!rotulo) return;
+
+        // Exige identificação explícita de pergunta (ex.: "Pergunta 1", "pergunta_1", etc.)
+        const marcadorColunaA = String(p.colunaA || p.rotuloColunaA || p.marcador || p.id || '').trim();
+        const temMarcadorPergunta =
+          Boolean(p.ehPergunta) ||
+          /^pergunta(\b|[\s_-]*\d*)/i.test(normalizar(marcadorColunaA)) ||
+          Boolean(p.chave);
+
+        if (!temMarcadorPergunta) return;
+
+        const tipo = p.tipo === 'selecao' ? 'selecao' : 'texto';
+        const opcoes = Array.isArray(p.opcoes)
+          ? p.opcoes.map(o => String(o || '').trim()).filter(Boolean)
+          : [];
+
+        if (tipo === 'selecao' && opcoes.length < 2) return;
+
+        filtradas.push({
+          id: String(p.id || p.chave || ('perg_' + (idx + 1))).trim(),
+          chave: String(p.chave || p.id || ('pergunta_' + (idx + 1))).trim(),
+          rotulo: rotulo,
+          tipo: tipo,
+          opcoes: tipo === 'selecao' ? opcoes : [],
+          obrig: Boolean(p.obrig),
+          ph: tipo === 'texto' ? String(p.ph || '').trim() : '',
+          entrada: String(p.entrada || 'texto').trim(),
+          dep: String(p.dep || '').trim(),
+          quando: String(p.quando || '').trim()
+        });
+      });
+
+      return filtradas;
+    }
+
+    // Monta o formulário apenas com as perguntas válidas vindas da planilha
     function renderizarPerguntas(lista) {
       const anteriores = lerValoresDigitados();
       perguntasAtuais = lista;
@@ -600,7 +626,7 @@
     });
     camposEl.addEventListener('change', atualizarCondicionais);
 
-    renderizarPerguntas(PERGUNTAS_PADRAO);
+    renderizarPerguntas([]);
 
     function mostrarAlerta(tipo, mensagem) {
       alerta.className = 'alerta ' + tipo;
@@ -681,7 +707,6 @@
       });
     }
 
-    // pede ao Apps Script uma cópia embutida da imagem (quando o link do Drive não abre no navegador)
     function pedirImagemEmbutida(tipo) {
       return new Promise(resolve => {
         try {
@@ -786,13 +811,12 @@
         mensagemSucesso = cfg.mensagemCadastro;
       }
 
-      // perguntas vindas da aba "Configuracao" (só remonta o formulário se algo mudou)
-      if (Array.isArray(cfg.perguntas) && cfg.perguntas.length) {
-        const assinatura = JSON.stringify(cfg.perguntas);
-        if (assinatura !== assinaturaPerguntas) {
-          assinaturaPerguntas = assinatura;
-          renderizarPerguntas(cfg.perguntas);
-        }
+      // Só renderiza as perguntas que vierem válidas da planilha (sem fallback padrão)
+      const perguntasValidas = sanitizarPerguntasDaPlanilha(cfg.perguntas);
+      const assinatura = JSON.stringify(perguntasValidas);
+      if (assinatura !== assinaturaPerguntas) {
+        assinaturaPerguntas = assinatura;
+        renderizarPerguntas(perguntasValidas);
       }
 
       if (typeof cfg.rodape === 'string') {
@@ -802,8 +826,6 @@
       return Promise.all(tarefas);
     }
 
-    // Obs.: funções do Apps Script que terminam com "_" são privadas e o navegador não consegue chamar;
-    // por isso aqui usamos obterConfigPublica().
     function buscarConfiguracaoRemota() {
       return new Promise(resolve => {
         try {
@@ -861,6 +883,11 @@
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       limparAlerta();
+
+      if (!perguntasAtuais.length) {
+        mostrarAlerta('erro', 'Nenhuma pergunta configurada no momento.');
+        return;
+      }
 
       const payload = { acao: 'quero_tornar_cliente' };
       for (const p of perguntasAtuais) {
