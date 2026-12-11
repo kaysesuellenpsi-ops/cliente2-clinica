@@ -434,21 +434,28 @@
 
   <script>
     const URL_WEB_APP_GS = 'https://script.google.com/macros/s/AKfycby_xLYxXbAXhVXqe4YkHSdx955Rio_gKL7sZrfKC1y3U598CLROrIpykA4WewltDEH-Wg/exec';
-    const CACHE_CONFIG_KEY = 'area_cliente_cfg_cache_v1';
+    const CACHE_CONFIG_KEY = 'area_cliente_cfg_cache_v2';
 
     const form = document.getElementById('formInteresse');
     const btnEnviar = document.getElementById('btnEnviar');
     const alerta = document.getElementById('alerta');
     const camposEl = document.getElementById('camposForm');
 
-    // Perguntas padrão (usadas até a planilha responder; a aba "Configuracao" sobrescreve textos e opções)
+    // Perguntas padrão (usadas até a planilha responder; a aba "Configuracao" sobrescreve textos, exemplos e opções)
     const PERGUNTAS_PADRAO = [
       { id: 'nome', chave: 'nome_completo', rotulo: 'Nome completo', tipo: 'texto', opcoes: [], obrig: true, ph: 'Digite seu nome completo', entrada: 'texto', dep: '', quando: '' },
       { id: 'cpf', chave: 'cpf', rotulo: 'CPF', tipo: 'texto', opcoes: [], obrig: true, ph: '000.000.000-00', entrada: 'cpf', dep: '', quando: '' },
       { id: 'email', chave: 'email', rotulo: 'E-mail', tipo: 'texto', opcoes: [], obrig: true, ph: 'seuemail@exemplo.com', entrada: 'email', dep: '', quando: '' },
       { id: 'contatoPaciente', chave: 'contato_paciente', rotulo: 'Contato do paciente', tipo: 'texto', opcoes: [], obrig: true, ph: '(00) 00000-0000', entrada: 'tel', dep: '', quando: '' },
       { id: 'contatoEmergencia', chave: 'contato_emergencia', rotulo: 'Contato de emergência', tipo: 'texto', opcoes: [], obrig: false, ph: 'Nome e telefone de emergência', entrada: 'texto', dep: '', quando: '' },
-      { id: 'duracao', chave: 'duracao', rotulo: 'Gênero', tipo: 'texto', opcoes: [], obrig: true, ph: 'Ex.: Mulher/Homem Cis, Mulher/Homem Trans', entrada: 'texto', dep: '', quando: '' },
+      { id: 'duracao', chave: 'duracao', rotulo: 'Duração do atendimento', tipo: 'texto', opcoes: [], obrig: true, ph: 'Ex.: 50 minutos', entrada: 'texto', dep: '', quando: '' },
+      { id: 'freq', chave: 'frequencia', rotulo: 'Frequência dos atendimentos', tipo: 'selecao', opcoes: ['semanal', 'quinzenal', 'outra'], obrig: true, ph: '', entrada: 'texto', dep: '', quando: '' },
+      { id: 'freqOutra', chave: 'frequencia_outra', rotulo: 'Qual outra frequência?', tipo: 'texto', opcoes: [], obrig: false, ph: 'Descreva a frequência', entrada: 'texto', dep: 'freq', quando: 'outra' },
+      { id: 'valor', chave: 'valor', rotulo: 'Valor de cada sessão (R$)', tipo: 'texto', opcoes: [], obrig: true, ph: 'Ex.: 150,00', entrada: 'valor', dep: '', quando: '' },
+      { id: 'pagForma', chave: 'pagamento_forma', rotulo: 'Forma de pagamento', tipo: 'selecao', opcoes: ['pix', 'transferência bancária', 'cartão de crédito', 'outro'], obrig: true, ph: '', entrada: 'texto', dep: '', quando: '' },
+      { id: 'pagOutro', chave: 'pagamento_outro', rotulo: 'Qual outra forma de pagamento?', tipo: 'texto', opcoes: [], obrig: false, ph: 'Descreva a forma de pagamento', entrada: 'texto', dep: 'pagForma', quando: 'outro' },
+      { id: 'pagPrazo', chave: 'pagamento_prazo', rotulo: 'Quando o pagamento deverá ocorrer', tipo: 'selecao', opcoes: ['antes da sessão', 'no dia da sessão', 'outro prazo'], obrig: true, ph: '', entrada: 'texto', dep: '', quando: '' },
+      { id: 'pagPrazoOutro', chave: 'pagamento_prazo_outro', rotulo: 'Qual outro prazo?', tipo: 'texto', opcoes: [], obrig: false, ph: 'Descreva o prazo', entrada: 'texto', dep: 'pagPrazo', quando: 'outro prazo' }
     ];
 
     let perguntasAtuais = PERGUNTAS_PADRAO;
